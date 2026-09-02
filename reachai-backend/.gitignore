@@ -1,9 +1,6 @@
-node_modules
-python_modules
-.venv
-venv
-.motia
-.mermaid
-dist
-*.pyc
+node_modules/
+package-lock.json
 .env
+iii.lock
+config/
+data/

@@ -1,0 +1,8 @@
+.env
+node_modules
+config
+data
+iii.lock
+tutorial
+.git
+worker-compose.local.yaml

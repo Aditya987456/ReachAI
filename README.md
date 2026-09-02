@@ -5,7 +5,7 @@
 
 ReachAI is an AI-powered backend system that helps YouTube creators improve discoverability by generating trend-aware, SEO-optimized metadata for their videos.
 
-The platform automates the full workflow — from fetching channel data to delivering optimized metadata — using an event-driven backend architecture built with Motia.dev. A minimal Next.js frontend is used only for job submission, payments, and status visibility.
+The platform automates the full workflow — from fetching channel data to delivering optimized metadata — using an event-driven backend built as a single **iii** worker. A minimal Next.js frontend is used only for job submission, payments, and status visibility.
 
 Creators can purchase a full metadata bundle for 10 videos at ₹99, with results delivered via email.
 
@@ -41,8 +41,8 @@ The system focuses on reliability and clarity by separating each step of the wor
 ## ⚙️ Tech Stack
 
 ### Backend
-- Motia.dev — Event-driven workflow orchestration
-- TypeScript
+- iii — worker SDK: durable topics, retries and DLQ on the queue worker, job state on the state worker, HTTP routes on the http worker, all declared in one worker-compose.yaml ([reachai-backend/README.md](reachai-backend/README.md))
+- JavaScript (single-file worker)
 - Node.js
 - YouTube Data API
 - AI (LLM for metadata generation)
@@ -62,7 +62,13 @@ The system focuses on reliability and clarity by separating each step of the wor
 
 ## 🧱 Architecture Overview
 
-ReachAI uses an event-driven backend architecture where each step is implemented as an independent Motia event.
+ReachAI uses an event-driven backend architecture where each step is an independent function in the iii worker, wired together by topics.
+
+**Free flow:** `POST /submit` → resolve-channel → fetch-videos → fetch-niche → fetch-trending → generate-titles → send-titles-email
+
+**Paid flow:** `POST /api/payment/create-order` → Razorpay checkout → verify / webhook → fetch-videos → fetch-niche → fetch-trending → generate-metadata → send-metadata-email
+
+Job state lives in the `state` worker (scopes `reachai-jobs` / `reachai-paidjobs`); the frontend polls `/status` and `/api/payment/paid-jobs/status`. See [reachai-backend/README.md](reachai-backend/README.md) for the full API and how it runs.
 
 
 
@@ -302,7 +308,7 @@ If there is no catch, the function crashes
 
 That’s pure JavaScript behavior.
 
-### What does throw error mean inside a Motia event handler?
+### What does throw error mean inside an event handler?
 In Motia, handler is not just a function —
 it’s a job executed by a queue.
 
